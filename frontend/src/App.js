@@ -5,6 +5,13 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 
 import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Link
+} from "react-router-dom";
+
+import {
   LineChart,
   Line,
   XAxis,
@@ -14,14 +21,26 @@ import {
   ResponsiveContainer
 } from "recharts";
 
+import Login from "./components/Login";
+import Analytics from "./components/Analytics";
+import History from "./components/History";
+
 const tableStyle = {
   border: "1px solid gray",
   padding: "12px",
   textAlign: "center"
 };
 
-const nodes = [
+const analyticsCard = {
+  backgroundColor: "#1e293b",
+  padding: "25px",
+  borderRadius: "15px",
+  width: "220px",
+  textAlign: "center",
+  boxShadow: "0px 0px 10px rgba(0,0,0,0.5)"
+};
 
+const nodes = [
   {
     id: "1",
     data: { label: "Frontend Service" },
@@ -39,11 +58,9 @@ const nodes = [
     data: { label: "Database Service" },
     position: { x: 700, y: 100 }
   }
-
 ];
 
 const edges = [
-
   {
     id: "e1-2",
     source: "1",
@@ -57,59 +74,13 @@ const edges = [
     target: "3",
     animated: true
   }
-
 ];
 
-function App() {
-
-  const [data, setData] = useState({});
-  const [chartData, setChartData] = useState([]);
-
-  useEffect(() => {
-
-    const fetchData = () => {
-
-      axios.get("http://127.0.0.1:5000/metrics")
-        .then((response) => {
-
-          setData(response.data);
-
-          const cpuValue = parseInt(response.data.cpu);
-          const memoryValue = parseInt(response.data.memory);
-
-          setChartData((prevData) => [
-
-            ...prevData.slice(-9),
-
-            {
-              time: new Date().toLocaleTimeString(),
-              cpu: cpuValue,
-              memory: memoryValue
-            }
-
-          ]);
-
-        });
-
-    };
-
-    fetchData();
-
-    const interval = setInterval(fetchData, 2000);
-
-    return () => clearInterval(interval);
-
-  }, []);
+function Dashboard({ data, chartData }) {
 
   return (
 
-    <div style={{
-      backgroundColor: "#0f172a",
-      minHeight: "100vh",
-      padding: "30px",
-      color: "white",
-      fontFamily: "Arial"
-    }}>
+    <div>
 
       <h1 style={{
         textAlign: "center",
@@ -117,6 +88,50 @@ function App() {
       }}>
         Smart Cloud Monitoring Dashboard
       </h1>
+
+      <div style={{
+        display: "flex",
+        justifyContent: "center",
+        gap: "20px",
+        flexWrap: "wrap",
+        marginBottom: "40px"
+      }}>
+
+        <div style={analyticsCard}>
+          <h3>Total Pods</h3>
+          <h1>{data.pods ? data.pods.length : 0}</h1>
+        </div>
+
+        <div style={analyticsCard}>
+          <h3>System Health</h3>
+          <h1>
+            {
+              data.status === "Healthy"
+                ? "98%"
+                : data.status === "Warning"
+                ? "75%"
+                : "45%"
+            }
+          </h1>
+        </div>
+
+        <div style={analyticsCard}>
+          <h3>Critical Alerts</h3>
+          <h1>
+            {
+              data.status === "Critical"
+                ? "1"
+                : "0"
+            }
+          </h1>
+        </div>
+
+        <div style={analyticsCard}>
+          <h3>Average CPU</h3>
+          <h1>{data.cpu}</h1>
+        </div>
+
+      </div>
 
       {
         data.status === "Critical" && (
@@ -133,7 +148,7 @@ function App() {
             border: "2px solid red"
           }}>
 
-            🚨 ALERT: High CPU Usage Detected! Possible Server Overload!
+            🚨 ALERT: High CPU Usage Detected!
 
           </div>
 
@@ -147,42 +162,21 @@ function App() {
         flexWrap: "wrap"
       }}>
 
-        <div style={{
-          backgroundColor: "#1e293b",
-          padding: "30px",
-          borderRadius: "15px",
-          width: "250px"
-        }}>
+        <div style={analyticsCard}>
           <h2>CPU Usage</h2>
-
-          <h1 style={{
-            color: "#38bdf8"
-          }}>
+          <h1 style={{ color: "#38bdf8" }}>
             {data.cpu}
           </h1>
         </div>
 
-        <div style={{
-          backgroundColor: "#1e293b",
-          padding: "30px",
-          borderRadius: "15px",
-          width: "250px"
-        }}>
+        <div style={analyticsCard}>
           <h2>Memory Usage</h2>
-
-          <h1 style={{
-            color: "#4ade80"
-          }}>
+          <h1 style={{ color: "#4ade80" }}>
             {data.memory}
           </h1>
         </div>
 
-        <div style={{
-          backgroundColor: "#1e293b",
-          padding: "30px",
-          borderRadius: "15px",
-          width: "300px"
-        }}>
+        <div style={analyticsCard}>
           <h2>AI Prediction</h2>
 
           <h3 style={{
@@ -252,11 +246,7 @@ function App() {
         borderRadius: "15px"
       }}>
 
-        <h2 style={{
-          marginBottom: "20px"
-        }}>
-          Kubernetes Pod Monitoring
-        </h2>
+        <h2>Kubernetes Pod Monitoring</h2>
 
         <table style={{
           width: "100%",
@@ -266,12 +256,10 @@ function App() {
           <thead>
 
             <tr>
-
               <th style={tableStyle}>Pod Name</th>
               <th style={tableStyle}>CPU</th>
               <th style={tableStyle}>Memory</th>
               <th style={tableStyle}>Status</th>
-
             </tr>
 
           </thead>
@@ -281,12 +269,10 @@ function App() {
             {data.pods && data.pods.map((pod, index) => (
 
               <tr key={index}>
-
                 <td style={tableStyle}>{pod.name}</td>
                 <td style={tableStyle}>{pod.cpu}</td>
                 <td style={tableStyle}>{pod.memory}</td>
                 <td style={tableStyle}>{pod.status}</td>
-
               </tr>
 
             ))}
@@ -304,11 +290,7 @@ function App() {
         borderRadius: "15px"
       }}>
 
-        <h2 style={{
-          marginBottom: "20px"
-        }}>
-          Service Dependency Mapping
-        </h2>
+        <h2>Service Dependency Mapping</h2>
 
         <div style={{
           height: "300px",
@@ -327,7 +309,142 @@ function App() {
       </div>
 
     </div>
+
   );
 }
+
+function App() {
+
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  const [data, setData] = useState({});
+  const [chartData, setChartData] = useState([]);
+
+  useEffect(() => {
+
+    const fetchData = () => {
+
+      axios.get("http://127.0.0.1:5000/metrics")
+        .then((response) => {
+
+          setData(response.data);
+
+          const cpuValue = parseInt(response.data.cpu);
+          const memoryValue = parseInt(response.data.memory);
+
+          setChartData((prevData) => [
+
+            ...prevData.slice(-9),
+
+            {
+              time: new Date().toLocaleTimeString(),
+              cpu: cpuValue,
+              memory: memoryValue
+            }
+
+          ]);
+
+        });
+
+    };
+
+    fetchData();
+
+    const interval = setInterval(fetchData, 2000);
+
+    return () => clearInterval(interval);
+
+  }, []);
+
+  if (!isLoggedIn) {
+    return <Login setIsLoggedIn={setIsLoggedIn} />;
+  }
+
+  return (
+
+    <BrowserRouter>
+
+      <div style={{
+        display: "flex",
+        backgroundColor: "#0f172a",
+        minHeight: "100vh",
+        color: "white",
+        fontFamily: "Arial"
+      }}>
+
+        <div style={{
+          width: "250px",
+          backgroundColor: "#1e293b",
+          padding: "20px"
+        }}>
+
+          <h2>Navigation</h2>
+
+          <div style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "20px",
+            marginTop: "30px"
+          }}>
+
+            <Link to="/" style={linkStyle}>
+              Dashboard
+            </Link>
+
+            <Link to="/analytics" style={linkStyle}>
+              Analytics
+            </Link>
+
+            <Link to="/history" style={linkStyle}>
+              History
+            </Link>
+
+          </div>
+
+        </div>
+
+        <div style={{
+          flex: 1,
+          padding: "30px"
+        }}>
+
+          <Routes>
+
+            <Route
+              path="/"
+              element={
+                <Dashboard
+                  data={data}
+                  chartData={chartData}
+                />
+              }
+            />
+
+            <Route
+              path="/analytics"
+              element={<Analytics />}
+            />
+
+            <Route
+              path="/history"
+              element={<History />}
+            />
+
+          </Routes>
+
+        </div>
+
+      </div>
+
+    </BrowserRouter>
+
+  );
+}
+
+const linkStyle = {
+  color: "white",
+  textDecoration: "none",
+  fontSize: "18px"
+};
 
 export default App;

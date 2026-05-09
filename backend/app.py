@@ -4,9 +4,16 @@ import random
 import numpy as np
 
 from sklearn.ensemble import IsolationForest
+from pymongo import MongoClient
 
 app = Flask(__name__)
 CORS(app)
+
+client = MongoClient("mongodb://localhost:27017/")
+
+db = client["smart_monitoring"]
+
+metrics_collection = db["metrics"]
 
 model = IsolationForest(contamination=0.2)
 
@@ -70,7 +77,30 @@ def metrics():
         "pods": pods
     }
 
+    metrics_collection.insert_one({
+        "cpu": cpu,
+        "memory": memory,
+        "status": status,
+        "prediction": prediction
+    })
+
     return jsonify(data)
+
+@app.route('/history')
+def history():
+
+    records = []
+
+    for item in metrics_collection.find().sort("_id", -1).limit(20):
+
+        records.append({
+            "cpu": item["cpu"],
+            "memory": item["memory"],
+            "status": item["status"],
+            "prediction": item["prediction"]
+        })
+
+    return jsonify(records)
 
 if __name__ == '__main__':
     app.run(debug=True)
