@@ -1,8 +1,8 @@
 import ReactFlow from "reactflow";
 import "reactflow/dist/style.css";
 
-import { useEffect, useState } from "react";
-import axios from "axios";
+import { useEffect, useRef, useState } from "react";
+import { io } from "socket.io-client";
 
 import {
   BrowserRouter,
@@ -21,9 +21,16 @@ import {
   ResponsiveContainer
 } from "recharts";
 
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
+
+import { motion } from "framer-motion";
+
 import Login from "./components/Login";
 import Analytics from "./components/Analytics";
 import History from "./components/History";
+
+const socket = io(process.env.REACT_APP_API_URL);
 
 const tableStyle = {
   border: "1px solid gray",
@@ -78,16 +85,68 @@ const edges = [
 
 function Dashboard({ data, chartData }) {
 
+  const dashboardRef = useRef();
+
+  const downloadPDF = () => {
+
+    html2canvas(dashboardRef.current).then((canvas) => {
+
+      const imgData = canvas.toDataURL("image/png");
+
+      const pdf = new jsPDF();
+
+      pdf.addImage(
+        imgData,
+        "PNG",
+        0,
+        0,
+        210,
+        120
+      );
+
+      pdf.save("SmartMonitoringReport.pdf");
+
+    });
+
+  };
+
   return (
 
-    <div>
+    <motion.div
+      ref={dashboardRef}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 1 }}
+    >
 
-      <h1 style={{
-        textAlign: "center",
-        marginBottom: "40px"
+      <div style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center"
       }}>
-        Smart Cloud Monitoring Dashboard
-      </h1>
+
+        <h1 style={{
+          marginBottom: "40px"
+        }}>
+          Smart Cloud Monitoring Dashboard
+        </h1>
+
+        <button
+          onClick={downloadPDF}
+          style={{
+            backgroundColor: "#38bdf8",
+            color: "white",
+            border: "none",
+            padding: "12px 20px",
+            borderRadius: "10px",
+            cursor: "pointer",
+            height: "50px"
+          }}
+        >
+          Download PDF
+        </button>
+
+      </div>
 
       <div style={{
         display: "flex",
@@ -97,60 +156,77 @@ function Dashboard({ data, chartData }) {
         marginBottom: "40px"
       }}>
 
-        <div style={analyticsCard}>
-          <h3>Total Pods</h3>
-          <h1>{data.pods ? data.pods.length : 0}</h1>
-        </div>
-
-        <div style={analyticsCard}>
-          <h3>System Health</h3>
-          <h1>
+        {
+          [
             {
-              data.status === "Healthy"
-                ? "98%"
-                : data.status === "Warning"
-                ? "75%"
-                : "45%"
-            }
-          </h1>
-        </div>
-
-        <div style={analyticsCard}>
-          <h3>Critical Alerts</h3>
-          <h1>
+              title: "Total Pods",
+              value: data.pods ? data.pods.length : 0
+            },
             {
-              data.status === "Critical"
-                ? "1"
-                : "0"
+              title: "System Health",
+              value:
+                data.status === "Healthy"
+                  ? "98%"
+                  : data.status === "Warning"
+                  ? "75%"
+                  : "45%"
+            },
+            {
+              title: "Critical Alerts",
+              value:
+                data.status === "Critical"
+                  ? "1"
+                  : "0"
+            },
+            {
+              title: "Average CPU",
+              value: data.cpu
             }
-          </h1>
-        </div>
+          ].map((card, index) => (
 
-        <div style={analyticsCard}>
-          <h3>Average CPU</h3>
-          <h1>{data.cpu}</h1>
-        </div>
+            <motion.div
+              key={index}
+              whileHover={{ scale: 1.05 }}
+              style={analyticsCard}
+            >
+
+              <h3>{card.title}</h3>
+              <h1>{card.value}</h1>
+
+            </motion.div>
+
+          ))
+        }
 
       </div>
 
       {
         data.status === "Critical" && (
 
-          <div style={{
-            backgroundColor: "#7f1d1d",
-            color: "white",
-            padding: "15px",
-            borderRadius: "10px",
-            marginBottom: "30px",
-            textAlign: "center",
-            fontSize: "20px",
-            fontWeight: "bold",
-            border: "2px solid red"
-          }}>
+          <motion.div
+            animate={{
+              scale: [1, 1.02, 1]
+            }}
+            transition={{
+              repeat: Infinity,
+              duration: 1
+            }}
+            style={{
+              backgroundColor: "#7f1d1d",
+              color: "white",
+              padding: "15px",
+              borderRadius: "10px",
+              marginBottom: "30px",
+              textAlign: "center",
+              fontSize: "20px",
+              fontWeight: "bold",
+              border: "2px solid red"
+            }}
+          >
 
             🚨 ALERT: High CPU Usage Detected!
 
-          </div>
+          </motion.div>
 
         )
       }
@@ -162,21 +238,41 @@ function Dashboard({ data, chartData }) {
         flexWrap: "wrap"
       }}>
 
-        <div style={analyticsCard}>
+        <motion.div
+          whileHover={{ scale: 1.05 }}
+          style={analyticsCard}
+        >
+
           <h2>CPU Usage</h2>
-          <h1 style={{ color: "#38bdf8" }}>
+
+          <h1 style={{
+            color: "#38bdf8"
+          }}>
             {data.cpu}
           </h1>
-        </div>
 
-        <div style={analyticsCard}>
+        </motion.div>
+
+        <motion.div
+          whileHover={{ scale: 1.05 }}
+          style={analyticsCard}
+        >
+
           <h2>Memory Usage</h2>
-          <h1 style={{ color: "#4ade80" }}>
+
+          <h1 style={{
+            color: "#4ade80"
+          }}>
             {data.memory}
           </h1>
-        </div>
 
-        <div style={analyticsCard}>
+        </motion.div>
+
+        <motion.div
+          whileHover={{ scale: 1.05 }}
+          style={analyticsCard}
+        >
+
           <h2>AI Prediction</h2>
 
           <h3 style={{
@@ -189,16 +285,20 @@ function Dashboard({ data, chartData }) {
           }}>
             {data.prediction}
           </h3>
-        </div>
+
+        </motion.div>
 
       </div>
 
-      <div style={{
-        backgroundColor: "#1e293b",
-        marginTop: "50px",
-        padding: "20px",
-        borderRadius: "15px"
-      }}>
+      <motion.div
+        whileHover={{ scale: 1.01 }}
+        style={{
+          backgroundColor: "#1e293b",
+          marginTop: "50px",
+          padding: "20px",
+          borderRadius: "15px"
+        }}
+      >
 
         <h2 style={{
           textAlign: "center",
@@ -237,14 +337,17 @@ function Dashboard({ data, chartData }) {
 
         </ResponsiveContainer>
 
-      </div>
+      </motion.div>
 
-      <div style={{
-        backgroundColor: "#1e293b",
-        marginTop: "40px",
-        padding: "20px",
-        borderRadius: "15px"
-      }}>
+      <motion.div
+        whileHover={{ scale: 1.01 }}
+        style={{
+          backgroundColor: "#1e293b",
+          marginTop: "40px",
+          padding: "20px",
+          borderRadius: "15px"
+        }}
+      >
 
         <h2>Kubernetes Pod Monitoring</h2>
 
@@ -281,14 +384,17 @@ function Dashboard({ data, chartData }) {
 
         </table>
 
-      </div>
+      </motion.div>
 
-      <div style={{
-        backgroundColor: "#1e293b",
-        marginTop: "40px",
-        padding: "20px",
-        borderRadius: "15px"
-      }}>
+      <motion.div
+        whileHover={{ scale: 1.01 }}
+        style={{
+          backgroundColor: "#1e293b",
+          marginTop: "40px",
+          padding: "20px",
+          borderRadius: "15px"
+        }}
+      >
 
         <h2>Service Dependency Mapping</h2>
 
@@ -306,9 +412,9 @@ function Dashboard({ data, chartData }) {
 
         </div>
 
-      </div>
+      </motion.div>
 
-    </div>
+    </motion.div>
 
   );
 }
@@ -322,37 +428,30 @@ function App() {
 
   useEffect(() => {
 
-    const fetchData = () => {
+    socket.on("metrics_update", (response) => {
 
-      axios.get("http://127.0.0.1:5000/metrics")
-        .then((response) => {
+      setData(response);
 
-          setData(response.data);
+      const cpuValue = parseInt(response.cpu);
+      const memoryValue = parseInt(response.memory);
 
-          const cpuValue = parseInt(response.data.cpu);
-          const memoryValue = parseInt(response.data.memory);
+      setChartData((prevData) => [
 
-          setChartData((prevData) => [
+        ...prevData.slice(-9),
 
-            ...prevData.slice(-9),
+        {
+          time: new Date().toLocaleTimeString(),
+          cpu: cpuValue,
+          memory: memoryValue
+        }
 
-            {
-              time: new Date().toLocaleTimeString(),
-              cpu: cpuValue,
-              memory: memoryValue
-            }
+      ]);
 
-          ]);
+    });
 
-        });
-
+    return () => {
+      socket.off("metrics_update");
     };
-
-    fetchData();
-
-    const interval = setInterval(fetchData, 2000);
-
-    return () => clearInterval(interval);
 
   }, []);
 
@@ -372,11 +471,16 @@ function App() {
         fontFamily: "Arial"
       }}>
 
-        <div style={{
-          width: "250px",
-          backgroundColor: "#1e293b",
-          padding: "20px"
-        }}>
+        <motion.div
+          initial={{ x: -100 }}
+          animate={{ x: 0 }}
+          transition={{ duration: 0.8 }}
+          style={{
+            width: "250px",
+            backgroundColor: "#1e293b",
+            padding: "20px"
+          }}
+        >
 
           <h2>Navigation</h2>
 
@@ -401,7 +505,7 @@ function App() {
 
           </div>
 
-        </div>
+        </motion.div>
 
         <div style={{
           flex: 1,
